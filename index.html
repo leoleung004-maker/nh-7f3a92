@@ -660,20 +660,20 @@ border-color: var(--border) !important;
 <span id="sleep-badge" class="badge badge-purple">未記錄</span>
 </div>
 <div style="display:flex; justify-content:space-between; align-items:baseline;">
-<div class="big-num" style="color:var(--purple);"><span id="sleep-hours">0.0</span> <small>/ <span id="sleep-target">7.5</span> 小時</small></div>
+<div class="big-num" style="color:var(--purple);"><span id="sleep-hours">0 小時</span> <small>/ <span id="sleep-target">7 小時 30 分</span></small></div>
 <div style="font-size:12px; color:var(--muted);">狀態：<strong id="sleep-quality-label">—</strong></div>
 </div>
 <div class="progress-bg">
 <div class="progress-fill" id="sleep-bar" style="width:0%; background:var(--purple);"></div>
 </div>
 <div class="action-btns">
-<button class="btn-sleep" onclick="setSleep(6.0, '偏少')">6.0 小時</button>
-<button class="btn-sleep" onclick="setSleep(7.0, '良好')">7.0 小時</button>
-<button class="btn-sleep" onclick="setSleep(7.5, '充足')">7.5 小時</button>
-<button class="btn-sleep" onclick="setSleep(8.0, '極佳')">8.0 小時</button>
+<button class="btn-sleep" onclick="setSleep(6.0, '偏少')">6:00</button>
+<button class="btn-sleep" onclick="setSleep(7.0, '良好')">7:00</button>
+<button class="btn-sleep" onclick="setSleep(7.5, '充足')">7:30</button>
+<button class="btn-sleep" onclick="setSleep(8.0, '極佳')">8:00</button>
 </div>
 <div class="inline-input-row">
-<input type="number" step="0.5" id="custom-sleep-input" placeholder="自訂時數 (如 6.5)" />
+<input type="text" inputmode="text" id="custom-sleep-input" placeholder="自訂時數（例：7:30 或 7.5）" />
 <select id="custom-sleep-quality">
 <option value="充足深眠">充足深眠</option>
 <option value="良好">良好</option>
@@ -940,7 +940,7 @@ border-color: var(--border) !important;
 <input type="number" step="500" id="p-steps-goal" value="7500" />
 </div>
 <div class="form-group">
-<label>每日睡眠目標 (小時)</label>
+<label>每日睡眠目標（小時；7.5 = 7 小時 30 分）</label>
 <input type="number" step="0.5" id="p-sleep-goal" value="7.5" />
 </div>
 </div>
@@ -1000,7 +1000,7 @@ border-color: var(--border) !important;
 </div>
 </div>
 </div>
-<div style="text-align:center; font-size:11px; color:var(--muted); margin-top:12px;">網頁版本 v2026-12-14.1</div>
+<div style="text-align:center; font-size:11px; color:var(--muted); margin-top:12px;">網頁版本 v2026-12-15.1</div>
 </div>
 </div>
 <!-- 安裝與同步說明彈窗 -->
@@ -1556,6 +1556,29 @@ data.steps = 0;
 saveDayData(currentDate, data);
 renderAll();
 }
+function parseSleepInput(raw) {
+const s = String(raw == null ? "" : raw).trim();
+if (!s) return null;
+let m = s.match(/^(\d{1,2})\s*[:：]\s*(\d{1,2})$/);
+if (m) {
+const h = Number(m[1]), mi = Number(m[2]);
+if (mi > 59) return null;
+return Math.round((h + mi / 60) * 10) / 10;
+}
+m = s.match(/^(\d+(?:\.\d+)?)\s*(?:h|小時)\s*(?:(\d{1,2})\s*(?:m|分))?$/i);
+if (m) return Math.round((Number(m[1]) + (m[2] ? Number(m[2]) / 60 : 0)) * 10) / 10;
+const n = Number(s);
+if (!isNaN(n) && n > 0 && n <= 24) return Math.round(n * 10) / 10;
+return null;
+}
+function formatDuration(hours) {
+const h = Number(hours) || 0;
+const totalMin = Math.round(h * 60);
+const hh = Math.floor(totalMin / 60);
+const mm = totalMin % 60;
+if (mm === 0) return hh + " 小時";
+return hh + " 小時 " + mm + " 分";
+}
 function setSleep(hrs, quality) {
 const data = getDayData(currentDate);
 data.sleepHours = hrs;
@@ -1564,10 +1587,11 @@ saveDayData(currentDate, data);
 renderAll();
 }
 function saveCustomSleep() {
-const hrs = Number(document.getElementById("custom-sleep-input").value);
+const raw = document.getElementById("custom-sleep-input").value;
+const hrs = parseSleepInput(raw);
 const qual = document.getElementById("custom-sleep-quality").value;
-if (isNaN(hrs) || hrs <= 0 || hrs > 24) {
-alert("請輸入有效的睡眠時數（例如 7.5）");
+if (hrs === null || hrs <= 0 || hrs > 24) {
+alert("請輸入睡眠時數，可以寫 7:30、7.5 或 7小時30分");
 return;
 }
 const data = getDayData(currentDate);
@@ -2405,7 +2429,7 @@ return [
 "🔥 平均熱量：" + (avgCal ? avgCal.toLocaleString() + " kcal／日（" + foodDays.length + " 日完整記錄" + (partialDays.length ? "，另 " + partialDays.length + " 日偏低未計" : "") + "）" : "未有紀錄"),
 "🥩 平均蛋白質：" + (proDays ? Math.round(proSum / proDays) + " g／日" : "未有紀錄"),
 "👟 平均步數：" + (stepDays ? Math.round(stepSum / stepDays).toLocaleString() + " 步／日" : "未有紀錄"),
-"😴 平均睡眠：" + (sleepDays ? (sleepSum / sleepDays).toFixed(1) + " 小時" : "未有紀錄"),
+"😴 平均睡眠：" + (sleepDays ? formatDuration(sleepSum / sleepDays) : "未有紀錄"),
 "💧 飲水達標：" + waterOk + "／" + (waterDays || 0) + " 日（目標 " + waterTarget + " mL）",
 "⚖️ 體重變化：" + wLine,
 "🦴 關節狀態：正常 " + jointOk + " 日（有記錄但未標記當正常）· 微酸 " + jointWarn + " 日 · 發作 " + jointFlare + " 日",
@@ -2646,7 +2670,7 @@ linesEl.innerHTML = [
 summaryLine("🥩", "蛋白質", Math.round(pro), proTarget, " g"),
 summaryLine("💧", "飲水", water, t.waterTarget, " mL", function (v) { return Math.round(v).toLocaleString(); }),
 summaryLine("👟", "步數", steps, p.stepsGoal, " 步", function (v) { return Math.round(v).toLocaleString(); }),
-summaryLine("😴", "睡眠", sleepH, p.sleepGoal, " 小時", function (v) { return Number(v).toFixed(1); }),
+summaryLine("😴", "睡眠", sleepH, p.sleepGoal, "", function (v) { return formatDuration(v); }),
 summaryLine("🔥", "熱量", cal, calTarget, " kcal", calFmt)
 ].join("");
 const proEl = document.getElementById("protein-target");
@@ -2765,8 +2789,8 @@ stepBadge.className = "badge badge-orange";
 stepBadge.textContent = "飯後散步累積中";
 }
 const sleepHrs = data.sleepHours || 0;
-document.getElementById("sleep-hours").textContent = sleepHrs.toFixed(1);
-document.getElementById("sleep-target").textContent = p.sleepGoal.toFixed(1);
+document.getElementById("sleep-hours").textContent = formatDuration(sleepHrs);
+document.getElementById("sleep-target").textContent = formatDuration(p.sleepGoal);
 document.getElementById("sleep-quality-label").textContent = data.sleepQuality || "未記錄";
 const sleepPct = Math.min(100, Math.round((sleepHrs / p.sleepGoal) * 100));
 document.getElementById("sleep-bar").style.width = sleepPct + "%";
