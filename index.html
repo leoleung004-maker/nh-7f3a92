@@ -591,6 +591,13 @@ border-color: var(--border) !important;
 <h2 class="card-title">📌 今日小結</h2>
 <span id="summary-badge" class="badge badge-low">進行中</span>
 </div>
+<div style="display:flex; gap:6px; margin-bottom:10px;">
+<button class="btn-secondary" id="shift-H" style="padding:8px 4px; font-size:12px;" onclick="setShift('H')">🌙 夜 H</button>
+<button class="btn-secondary" id="shift-G" style="padding:8px 4px; font-size:12px;" onclick="setShift('G')">☀️ 長 G</button>
+<button class="btn-secondary" id="shift-D" style="padding:8px 4px; font-size:12px;" onclick="setShift('D')">🌅 早 D</button>
+<button class="btn-secondary" id="shift-X" style="padding:8px 4px; font-size:12px;" onclick="setShift('X')">🏖 休 X</button>
+<button class="btn-secondary" id="shift-P" style="padding:8px 4px; font-size:12px;" onclick="setShift('/')">🌗 落班</button>
+</div>
 <div id="summary-lines" style="font-size:13px; line-height:1.95;"></div>
 <div id="summary-advice" class="advice-box" style="margin-top:10px;"></div>
 </div>
@@ -1007,7 +1014,7 @@ border-color: var(--border) !important;
 </div>
 </div>
 </div>
-<div style="text-align:center; font-size:11px; color:var(--muted); margin-top:12px;">網頁版本 v2026-12-16.1</div>
+<div style="text-align:center; font-size:11px; color:var(--muted); margin-top:12px;">網頁版本 v2026-12-17.1</div>
 </div>
 </div>
 <!-- 安裝與同步說明彈窗 -->
@@ -1240,13 +1247,38 @@ sleepHours: parsed.sleepHours || 0,
 napHours: Number(parsed.napHours) || 0,
 sleepQuality: parsed.sleepQuality || "",
 joint: parsed.joint || "",
+shift: parsed.shift || "",
 bowel: parsed.bowel || "",
 weight: (typeof parsed.weight === "number" && !isNaN(parsed.weight) && parsed.weight > 0) ? parsed.weight : null,
 weights: Array.isArray(parsed.weights) ? parsed.weights.filter(function (x) { return x && typeof x.v === "number"; }) : [],
 foods: parsed.foods || []
 };
 }
-return { water: 0, steps: 0, sleepHours: 0, napHours: 0, sleepQuality: "", joint: "", bowel: "", weight: null, weights: [], foods: [] };
+return { water: 0, steps: 0, sleepHours: 0, napHours: 0, sleepQuality: "", joint: "", shift: "", bowel: "", weight: null, weights: [], foods: [] };
+}
+function normShift(code) {
+const c = String(code || "").trim().toUpperCase();
+if (["H", "H.", "F", "H1", "H1.", "夜"].indexOf(c) >= 0) return "H";
+if (["G", "G.", "MG", "TG", "G1", "G1.", "長"].indexOf(c) >= 0) return "G";
+if (["D", "早"].indexOf(c) >= 0) return "D";
+if (["X", "休", "OFF"].indexOf(c) >= 0) return "X";
+if (c === "/") return "/";
+return "";
+}
+function shiftInfo(code) {
+const s = normShift(code);
+if (s === "H") return { code: "H", label: "夜班", time: "19:00–07:00", water: 400, night: true };
+if (s === "G") return { code: "G", label: "長班", time: "07:00–19:00", water: 400, long: true };
+if (s === "D") return { code: "D", label: "早班", time: "07:00–15:00", water: 0 };
+if (s === "X") return { code: "X", label: "休息", time: "", water: 0 };
+if (s === "/") return { code: "/", label: "落班日", time: "通宵後休息", water: 0, postNight: true };
+return null;
+}
+function setShift(v) {
+const data = getDayData(currentDate);
+data.shift = (normShift(data.shift) === v) ? "" : v;
+saveDayData(currentDate, data);
+renderAll();
 }
 function setBowel(v) {
 const data = getDayData(currentDate);
@@ -2417,6 +2449,7 @@ const avgCal = foodDays.length ? Math.round(foodDays.reduce(function (s, r) { re
 let proSum = 0, proDays = 0, stepSum = 0, stepDays = 0, sleepSum = 0, sleepDays = 0, waterOk = 0, waterDays = 0;
 let jointOk = 0, jointWarn = 0, jointFlare = 0;
 let napSum = 0, napDays = 0;
+let shiftNight = 0, shiftLong = 0, shiftOff = 0, shiftPost = 0;
 let bowelOk = 0, bowelHard = 0, bowelLoose = 0, bowelNone = 0;
 const waterTarget = calcTargets(getProfile()).waterTarget;
 rows.forEach(function (r) {
@@ -2431,6 +2464,11 @@ proDays++;
 if (Number(d.steps) > 0) { stepSum += Number(d.steps); stepDays++; }
 if (Number(d.sleepHours) > 0) { sleepSum += Number(d.sleepHours); sleepDays++; }
 if (Number(d.napHours) > 0) { napSum += Number(d.napHours); napDays++; }
+const sc = normShift(d.shift);
+if (sc === "H") shiftNight++;
+else if (sc === "G") shiftLong++;
+else if (sc === "X") shiftOff++;
+else if (sc === "/") shiftPost++;
 if (Number(d.water) > 0) { waterDays++; if (Number(d.water) >= waterTarget * 0.9) waterOk++; }
 if (d.joint === "ok") jointOk++;
 else if (d.joint === "warning") jointWarn++;
@@ -2456,6 +2494,7 @@ return [
 "💧 飲水達標：" + waterOk + "／" + (waterDays || 0) + " 日（目標 " + waterTarget + " mL）",
 "⚖️ 體重變化：" + wLine,
 "🦴 關節狀態：正常 " + jointOk + " 日（有記錄但未標記當正常）· 微酸 " + jointWarn + " 日 · 發作 " + jointFlare + " 日",
+"🗓 更表：🌙 夜班 " + shiftNight + " 日 · ☀️ 長班 " + shiftLong + " 日 · 🏖 休息 " + shiftOff + " 日 · 🌗 落班 " + shiftPost + " 日",
 "🚽 排便：順暢 " + bowelOk + " 日 · 偏硬 " + bowelHard + " 日 · 偏稀 " + bowelLoose + " 日 · 未排便 " + bowelNone + " 日"
 ].concat(jointCorrelation(rows, waterTarget));
 }
@@ -2688,10 +2727,21 @@ pro += Number(f.protein) || 0;
 const stepKcal = Math.round(steps * p.weight * 0.00052);
 const calTarget = t.calTarget + stepKcal;
 const proTarget = t.proteinTarget;
+const sInfo = shiftInfo(data.shift);
+const waterTargetEff = t.waterTarget + (sInfo ? sInfo.water : 0);
+const shiftKeys = ["H", "G", "D", "X", "/"];
+shiftKeys.forEach(function (k) {
+const btn = document.getElementById("shift-" + (k === "/" ? "P" : k));
+if (!btn) return;
+const on = normShift(data.shift) === k;
+btn.style.background = on ? "var(--primary)" : "var(--pill)";
+btn.style.color = on ? "#fff" : "var(--text)";
+btn.style.borderColor = on ? "var(--primary)" : "var(--border)";
+});
 const calFmt = function (v) { return Math.round(v).toLocaleString(); };
 linesEl.innerHTML = [
 summaryLine("🥩", "蛋白質", Math.round(pro), proTarget, " g"),
-summaryLine("💧", "飲水", water, t.waterTarget, " mL", function (v) { return Math.round(v).toLocaleString(); }),
+summaryLine("💧", "飲水", water, waterTargetEff, " mL", function (v) { return Math.round(v).toLocaleString(); }),
 summaryLine("👟", "步數", steps, p.stepsGoal, " 步", function (v) { return Math.round(v).toLocaleString(); }),
 summaryLine("😴", "睡眠", sleepH, p.sleepGoal, "", function (v) { return formatDuration(v); }),
 summaryLine("🔥", "熱量", cal, calTarget, " kcal", calFmt)
@@ -2703,6 +2753,13 @@ if (proEl) proEl.textContent = proTarget;
 const hour = new Date().getHours();
 const tips = [];
 const highGout = (data.foods || []).filter(function (f) { return f.gout === "high"; }).length;
+if (sInfo && sInfo.code === "H") {
+tips.unshift("🌙 今日夜班（19:00–07:00）：落班前食一餐正餐，凌晨 2–4 點避免高普林／高糖食物；咖啡因喺落班前 6 小時停。飲水目標已加 400 mL。");
+} else if (sInfo && sInfo.code === "G") {
+tips.unshift("☀️ 今日長班 12 小時：每 2 小時飲 200–300 mL，飲水目標已加 400 mL，避免一次過大量飲水。");
+} else if (sInfo && sInfo.code === "/") {
+tips.unshift("🌗 通宵後落班日：先補眠 4–5 小時；今日唔好即刻量體重（通常會偏高 0.5–1 kg），可以明日早上再量。");
+}
 if (cal > calTarget) {
 tips.push("🔥 今日已超標 " + (cal - calTarget).toLocaleString() + " kcal，今晚唔好再食高熱量食物，飲多啲水幫助代謝。");
 }
@@ -2889,7 +2946,7 @@ const list = sortWeights(data.weights);
 if (list.length > 1) {
 wlogEl.textContent = "今日 " + list.length + " 次量度：" + list.map(function (x) { return x.t + " " + Number(x.v).toFixed(1) + "kg"; }).join(" · ") + "（顯示最新一次）";
 } else if (list.length === 1 && dayWeight !== null) {
-wlogEl.textContent = "量度時間：" + list[0].t + "（顯示最新一次）";
+wlogEl.textContent = "量度時間：" + list[0].t + "（顯示最新一次）" + ((normShift(data.shift) === "H" || normShift(data.shift) === "/") ? " · 夜班後量度可能偏高 0.5–1 kg" : "");
 } else {
 wlogEl.textContent = "";
 }
@@ -2911,7 +2968,7 @@ trendEl.textContent = `較上次（${prev.date}）：${sign}${Math.abs(delta).to
 }
 }
 document.getElementById("water-consumed").textContent = data.water;
-document.getElementById("water-target").textContent = targets.waterTarget;
+document.getElementById("water-target").textContent = targets.waterTarget + (shiftInfo(data.shift) ? shiftInfo(data.shift).water : 0);
 document.getElementById("caffeine-consumed").textContent = totalCaf;
 const wtrPct = Math.min(100, Math.round((data.water / targets.waterTarget) * 100));
 document.getElementById("water-bar").style.width = wtrPct + "%";
