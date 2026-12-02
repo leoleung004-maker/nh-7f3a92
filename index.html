@@ -126,6 +126,7 @@ font-weight: 700;
 cursor: pointer;
 white-space: nowrap;
 }
+.shift-chip { flex: 0 0 auto; padding: 8px 10px; font-size: 12px; white-space: nowrap; }
 .quick-nav {
 display: flex;
 gap: 8px;
@@ -589,14 +590,21 @@ border-color: var(--border) !important;
 <div class="card" id="summary-card">
 <div class="card-header">
 <h2 class="card-title">📌 今日小結</h2>
+<div style="display:flex; gap:6px; align-items:center;">
+<button class="mini-sync-btn" onclick="openRosterModal()">🗓 更表</button>
 <span id="summary-badge" class="badge badge-low">進行中</span>
 </div>
-<div style="display:flex; gap:6px; margin-bottom:10px;">
-<button class="btn-secondary" id="shift-H" style="padding:8px 4px; font-size:12px;" onclick="setShift('H')">🌙 夜 H</button>
-<button class="btn-secondary" id="shift-G" style="padding:8px 4px; font-size:12px;" onclick="setShift('G')">☀️ 長 G</button>
-<button class="btn-secondary" id="shift-D" style="padding:8px 4px; font-size:12px;" onclick="setShift('D')">🌅 早 D</button>
-<button class="btn-secondary" id="shift-X" style="padding:8px 4px; font-size:12px;" onclick="setShift('X')">🏖 休 X</button>
-<button class="btn-secondary" id="shift-P" style="padding:8px 4px; font-size:12px;" onclick="setShift('/')">🌗 落班</button>
+</div>
+<div style="display:flex; gap:6px; overflow-x:auto; padding-bottom:4px; margin-bottom:10px; scrollbar-width:none;">
+<button class="btn-secondary shift-chip" id="shift-H" onclick="setShift('H')">H 夜 19-07</button>
+<button class="btn-secondary shift-chip" id="shift-F" onclick="setShift('F')">F 夜 23-07</button>
+<button class="btn-secondary shift-chip" id="shift-G" onclick="setShift('G')">G 長 07-19</button>
+<button class="btn-secondary shift-chip" id="shift-G1" onclick="setShift('G1')">G1 08-20</button>
+<button class="btn-secondary shift-chip" id="shift-J" onclick="setShift('J')">J 11-23</button>
+<button class="btn-secondary shift-chip" id="shift-E" onclick="setShift('E')">E 中 15-23</button>
+<button class="btn-secondary shift-chip" id="shift-D" onclick="setShift('D')">D 早 07-15</button>
+<button class="btn-secondary shift-chip" id="shift-X" onclick="setShift('X')">X 休</button>
+<button class="btn-secondary shift-chip" id="shift-P" onclick="setShift('/')">/ 落班</button>
 </div>
 <div id="summary-lines" style="font-size:13px; line-height:1.95;"></div>
 <div id="summary-advice" class="advice-box" style="margin-top:10px;"></div>
@@ -898,6 +906,22 @@ border-color: var(--border) !important;
 <button class="btn-primary" id="add-modal-save" onclick="saveNewFood()">儲存這筆飲食紀錄</button>
 </div>
 </div>
+<!-- 更表輸入 -->
+<div class="modal-backdrop" id="roster-modal">
+<div class="modal">
+<div class="modal-header">
+<h3>🗓 輸入本月更表</h3>
+<button class="close-btn" onclick="closeModal('roster-modal')">✕</button>
+</div>
+<div class="manual-sync-hint">格式：<code>2:H, 3:H, 5:G, 7:X</code>（日期:代號），亦可以用 <code>2026-12-02:H</code>。<br />代號：<strong>H／H.／H1／TH</strong> = 夜 19–07 · <strong>F</strong> = 夜 23–07 · <strong>G／MG／G.／TG</strong> = 長 07–19 · <strong>G1</strong> = 08–20 · <strong>J</strong> = 11–23 · <strong>E</strong> = 中 15–23 · <strong>D</strong> = 早 07–15 · <strong>X</strong> = 休息 · <strong>/</strong> = 落班</div>
+<textarea id="roster-text" spellcheck="false" placeholder="2:F,3:F,5:H,7:F,9:H1,10:H1,12:H,13:H&#10;19:TG,20:G,21:D,22:G,23:G,25:G,26:G,27:D,28:G1,29:D,30:J,31:X" style="width:100%; min-height:110px; margin-top:8px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; font-size:12px; font-family:ui-monospace, Menlo, monospace; background:var(--pill); color:var(--text); resize:vertical;"></textarea>
+<div class="row-2" style="margin-top:8px;">
+<button class="btn-secondary" onclick="clearRoster()">清除本月更表</button>
+<button class="btn-primary" style="margin-top:0;" onclick="saveRoster()">套用更表</button>
+</div>
+<div id="roster-status" class="manual-sync-hint"></div>
+</div>
+</div>
 <!-- 複製昨日餐點 -->
 <div class="modal-backdrop" id="copy-modal">
 <div class="modal">
@@ -1014,7 +1038,7 @@ border-color: var(--border) !important;
 </div>
 </div>
 </div>
-<div style="text-align:center; font-size:11px; color:var(--muted); margin-top:12px;">網頁版本 v2026-12-17.1</div>
+<div style="text-align:center; font-size:11px; color:var(--muted); margin-top:12px;">網頁版本 v2026-12-19.1</div>
 </div>
 </div>
 <!-- 安裝與同步說明彈窗 -->
@@ -1257,22 +1281,117 @@ foods: parsed.foods || []
 return { water: 0, steps: 0, sleepHours: 0, napHours: 0, sleepQuality: "", joint: "", shift: "", bowel: "", weight: null, weights: [], foods: [] };
 }
 function normShift(code) {
-const c = String(code || "").trim().toUpperCase();
-if (["H", "H.", "F", "H1", "H1.", "夜"].indexOf(c) >= 0) return "H";
-if (["G", "G.", "MG", "TG", "G1", "G1.", "長"].indexOf(c) >= 0) return "G";
+const c = String(code || "").trim().toUpperCase().replace(/\s+/g, "");
+if (["H", "H.", "H1", "H1.", "TH", "夜"].indexOf(c) >= 0) return "H";
+if (c === "F") return "F";
+if (["G", "G.", "MG", "TG", "長"].indexOf(c) >= 0) return "G";
+if (c === "G1") return "G1";
+if (c === "J") return "J";
+if (c === "E") return "E";
 if (["D", "早"].indexOf(c) >= 0) return "D";
 if (["X", "休", "OFF"].indexOf(c) >= 0) return "X";
 if (c === "/") return "/";
 return "";
 }
+function getRoster() {
+try {
+const raw = localStorage.getItem("nutri_shift_roster");
+const o = raw ? JSON.parse(raw) : {};
+return (o && typeof o === "object") ? o : {};
+} catch (e) { return {}; }
+}
+function saveRosterMap(o) {
+try { localStorage.setItem("nutri_shift_roster", JSON.stringify(o)); } catch (e) {}
+}
+function shiftForDate(date) {
+let manual = "";
+try {
+const raw = localStorage.getItem("nutri_day_v4_" + date);
+if (raw) {
+const d = JSON.parse(raw);
+if (d && d.shift) manual = normShift(d.shift);
+}
+} catch (e) { manual = ""; }
+if (manual) return manual;
+const r = getRoster()[date];
+return r ? normShift(r) : "";
+}
+function pad2(n) { return String(n).padStart(2, "0"); }
+const SHIFT_DEFS = {
+H: { label: "夜班", time: "19:00–07:00", water: 400, night: true, group: "night" },
+F: { label: "夜班", time: "23:00–07:00", water: 400, night: true, group: "night" },
+G: { label: "長班", time: "07:00–19:00", water: 400, long: true, group: "long" },
+G1: { label: "長班", time: "08:00–20:00", water: 400, long: true, group: "long" },
+J: { label: "長班", time: "11:00–23:00", water: 400, long: true, group: "long" },
+E: { label: "中班", time: "15:00–23:00", water: 200, group: "evening" },
+D: { label: "早班", time: "07:00–15:00", water: 0, group: "early" },
+X: { label: "休息", time: "", water: 0, group: "off" },
+"/": { label: "落班日", time: "通宵後休息", water: 0, postNight: true, group: "post" }
+};
 function shiftInfo(code) {
 const s = normShift(code);
-if (s === "H") return { code: "H", label: "夜班", time: "19:00–07:00", water: 400, night: true };
-if (s === "G") return { code: "G", label: "長班", time: "07:00–19:00", water: 400, long: true };
-if (s === "D") return { code: "D", label: "早班", time: "07:00–15:00", water: 0 };
-if (s === "X") return { code: "X", label: "休息", time: "", water: 0 };
-if (s === "/") return { code: "/", label: "落班日", time: "通宵後休息", water: 0, postNight: true };
-return null;
+if (!s || !SHIFT_DEFS[s]) return null;
+const def = SHIFT_DEFS[s];
+return { code: s, label: def.label, time: def.time, water: def.water, night: !!def.night, long: !!def.long, group: def.group, postNight: !!def.postNight };
+}
+function parseRosterText(text) {
+const now = new Date();
+const y = now.getFullYear(), m = now.getMonth() + 1;
+const out = {};
+const bad = [];
+String(text || "").split(/[\s,;，、]+/).filter(Boolean).forEach(function (tok) {
+let mm = tok.match(/^(\d{4})-(\d{1,2})-(\d{1,2})[:=]?\s*(.+)$/);
+if (mm) { out[mm[1] + "-" + pad2(mm[2]) + "-" + pad2(mm[3])] = mm[4].trim(); return; }
+mm = tok.match(/^(\d{1,2})[\/](\d{1,2})[:=]?\s*(.+)$/);
+if (mm) { out[y + "-" + pad2(mm[1]) + "-" + pad2(mm[2])] = mm[3].trim(); return; }
+mm = tok.match(/^(\d{1,2})[:=]\s*(\S.*)$/);
+if (mm) { out[y + "-" + pad2(m) + "-" + pad2(mm[1])] = mm[2].trim(); return; }
+bad.push(tok);
+});
+return { map: out, bad: bad };
+}
+function openRosterModal() {
+const r = getRoster();
+const now = new Date();
+const prefix = now.getFullYear() + "-" + pad2(now.getMonth() + 1) + "-";
+const lines = Object.keys(r).filter(function (k) { return k.indexOf(prefix) === 0; })
+.sort()
+.map(function (k) { return Number(k.slice(8)) + ":" + r[k]; });
+const box = document.getElementById("roster-text");
+if (box) box.value = lines.join(",");
+const st = document.getElementById("roster-status");
+if (st) st.textContent = lines.length ? "已有 " + lines.length + " 日更表，修改後再撳套用" : "";
+openModal("roster-modal");
+}
+function saveRoster() {
+const box = document.getElementById("roster-text");
+const res = parseRosterText(box ? box.value : "");
+const known = Object.keys(res.map).filter(function (k) { return normShift(res.map[k]); });
+if (!known.length) {
+const st = document.getElementById("roster-status");
+if (st) st.textContent = "⚠️ 認唔到任何有效嘅「日期:代號」，例子：2:H, 3:G";
+return;
+}
+const roster = getRoster();
+known.forEach(function (k) { roster[k] = normShift(res.map[k]); });
+saveRosterMap(roster);
+const st = document.getElementById("roster-status");
+if (st) st.textContent = "✅ 已套用 " + known.length + " 日更表" + (res.bad.length ? "（" + res.bad.length + " 項睇唔明，已略過）" : "");
+closeModal("roster-modal");
+renderAll();
+alert("✅ 已套用 " + known.length + " 日更表");
+}
+function clearRoster() {
+const now = new Date();
+const prefix = now.getFullYear() + "-" + pad2(now.getMonth() + 1) + "-";
+const roster = getRoster();
+Object.keys(roster).forEach(function (k) { if (k.indexOf(prefix) === 0) delete roster[k]; });
+saveRosterMap(roster);
+const box = document.getElementById("roster-text");
+if (box) box.value = "";
+const st = document.getElementById("roster-status");
+if (st) st.textContent = "已清除本月更表";
+renderAll();
 }
 function setShift(v) {
 const data = getDayData(currentDate);
@@ -2449,7 +2568,7 @@ const avgCal = foodDays.length ? Math.round(foodDays.reduce(function (s, r) { re
 let proSum = 0, proDays = 0, stepSum = 0, stepDays = 0, sleepSum = 0, sleepDays = 0, waterOk = 0, waterDays = 0;
 let jointOk = 0, jointWarn = 0, jointFlare = 0;
 let napSum = 0, napDays = 0;
-let shiftNight = 0, shiftLong = 0, shiftOff = 0, shiftPost = 0;
+let shiftNight = 0, shiftLong = 0, shiftOff = 0, shiftPost = 0, shiftEvening = 0, shiftEarly = 0;
 let bowelOk = 0, bowelHard = 0, bowelLoose = 0, bowelNone = 0;
 const waterTarget = calcTargets(getProfile()).waterTarget;
 rows.forEach(function (r) {
@@ -2464,11 +2583,16 @@ proDays++;
 if (Number(d.steps) > 0) { stepSum += Number(d.steps); stepDays++; }
 if (Number(d.sleepHours) > 0) { sleepSum += Number(d.sleepHours); sleepDays++; }
 if (Number(d.napHours) > 0) { napSum += Number(d.napHours); napDays++; }
-const sc = normShift(d.shift);
-if (sc === "H") shiftNight++;
-else if (sc === "G") shiftLong++;
-else if (sc === "X") shiftOff++;
-else if (sc === "/") shiftPost++;
+const sc = shiftForDate(r.date);
+const sdef = sc && SHIFT_DEFS[sc] ? SHIFT_DEFS[sc] : null;
+if (sdef) {
+if (sdef.group === "night") shiftNight++;
+else if (sdef.group === "long") shiftLong++;
+else if (sdef.group === "evening") shiftEvening++;
+else if (sdef.group === "early") shiftEarly++;
+else if (sdef.group === "off") shiftOff++;
+else if (sdef.group === "post") shiftPost++;
+}
 if (Number(d.water) > 0) { waterDays++; if (Number(d.water) >= waterTarget * 0.9) waterOk++; }
 if (d.joint === "ok") jointOk++;
 else if (d.joint === "warning") jointWarn++;
@@ -2494,7 +2618,7 @@ return [
 "💧 飲水達標：" + waterOk + "／" + (waterDays || 0) + " 日（目標 " + waterTarget + " mL）",
 "⚖️ 體重變化：" + wLine,
 "🦴 關節狀態：正常 " + jointOk + " 日（有記錄但未標記當正常）· 微酸 " + jointWarn + " 日 · 發作 " + jointFlare + " 日",
-"🗓 更表：🌙 夜班 " + shiftNight + " 日 · ☀️ 長班 " + shiftLong + " 日 · 🏖 休息 " + shiftOff + " 日 · 🌗 落班 " + shiftPost + " 日",
+"🗓 更表：🌙 夜 " + shiftNight + " 日 · ☀️ 長 " + shiftLong + " 日 · 🌆 中 " + shiftEvening + " 日 · 🌅 早 " + shiftEarly + " 日 · 🏖 休 " + shiftOff + " 日 · 🌗 落班 " + shiftPost + " 日",
 "🚽 排便：順暢 " + bowelOk + " 日 · 偏硬 " + bowelHard + " 日 · 偏稀 " + bowelLoose + " 日 · 未排便 " + bowelNone + " 日"
 ].concat(jointCorrelation(rows, waterTarget));
 }
@@ -2727,13 +2851,13 @@ pro += Number(f.protein) || 0;
 const stepKcal = Math.round(steps * p.weight * 0.00052);
 const calTarget = t.calTarget + stepKcal;
 const proTarget = t.proteinTarget;
-const sInfo = shiftInfo(data.shift);
+const sInfo = shiftInfo(shiftForDate(currentDate));
 const waterTargetEff = t.waterTarget + (sInfo ? sInfo.water : 0);
-const shiftKeys = ["H", "G", "D", "X", "/"];
+const shiftKeys = ["H", "F", "G", "G1", "J", "E", "D", "X", "/"];
 shiftKeys.forEach(function (k) {
 const btn = document.getElementById("shift-" + (k === "/" ? "P" : k));
 if (!btn) return;
-const on = normShift(data.shift) === k;
+const on = normShift(shiftForDate(currentDate)) === k;
 btn.style.background = on ? "var(--primary)" : "var(--pill)";
 btn.style.color = on ? "#fff" : "var(--text)";
 btn.style.borderColor = on ? "var(--primary)" : "var(--border)";
@@ -2753,11 +2877,13 @@ if (proEl) proEl.textContent = proTarget;
 const hour = new Date().getHours();
 const tips = [];
 const highGout = (data.foods || []).filter(function (f) { return f.gout === "high"; }).length;
-if (sInfo && sInfo.code === "H") {
+if (sInfo && sInfo.group === "night") {
 tips.unshift("🌙 今日夜班（19:00–07:00）：落班前食一餐正餐，凌晨 2–4 點避免高普林／高糖食物；咖啡因喺落班前 6 小時停。飲水目標已加 400 mL。");
-} else if (sInfo && sInfo.code === "G") {
+} else if (sInfo && sInfo.group === "long") {
 tips.unshift("☀️ 今日長班 12 小時：每 2 小時飲 200–300 mL，飲水目標已加 400 mL，避免一次過大量飲水。");
-} else if (sInfo && sInfo.code === "/") {
+} else if (sInfo && sInfo.group === "evening") {
+tips.unshift("🌆 今日中班 15:00–23:00：上班前食一餐正餐，落班後避免大餐同酒精；飲水目標已加 200 mL。");
+} else if (sInfo && sInfo.group === "post") {
 tips.unshift("🌗 通宵後落班日：先補眠 4–5 小時；今日唔好即刻量體重（通常會偏高 0.5–1 kg），可以明日早上再量。");
 }
 if (cal > calTarget) {
@@ -2946,7 +3072,7 @@ const list = sortWeights(data.weights);
 if (list.length > 1) {
 wlogEl.textContent = "今日 " + list.length + " 次量度：" + list.map(function (x) { return x.t + " " + Number(x.v).toFixed(1) + "kg"; }).join(" · ") + "（顯示最新一次）";
 } else if (list.length === 1 && dayWeight !== null) {
-wlogEl.textContent = "量度時間：" + list[0].t + "（顯示最新一次）" + ((normShift(data.shift) === "H" || normShift(data.shift) === "/") ? " · 夜班後量度可能偏高 0.5–1 kg" : "");
+wlogEl.textContent = "量度時間：" + list[0].t + "（顯示最新一次）" + ((shiftForDate(currentDate) === "H" || shiftForDate(currentDate) === "/") ? " · 夜班後量度可能偏高 0.5–1 kg" : "");
 } else {
 wlogEl.textContent = "";
 }
@@ -2968,7 +3094,7 @@ trendEl.textContent = `較上次（${prev.date}）：${sign}${Math.abs(delta).to
 }
 }
 document.getElementById("water-consumed").textContent = data.water;
-document.getElementById("water-target").textContent = targets.waterTarget + (shiftInfo(data.shift) ? shiftInfo(data.shift).water : 0);
+document.getElementById("water-target").textContent = targets.waterTarget + (shiftInfo(shiftForDate(currentDate)) ? shiftInfo(shiftForDate(currentDate)).water : 0);
 document.getElementById("caffeine-consumed").textContent = totalCaf;
 const wtrPct = Math.min(100, Math.round((data.water / targets.waterTarget) * 100));
 document.getElementById("water-bar").style.width = wtrPct + "%";
