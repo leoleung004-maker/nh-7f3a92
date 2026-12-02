@@ -682,6 +682,13 @@ border-color: var(--border) !important;
 </select>
 <button style="background:var(--purple);" onclick="saveCustomSleep()">儲存</button>
 </div>
+<div class="action-btns">
+<button class="btn-sleep" onclick="addNap(15)">+15分</button>
+<button class="btn-sleep" onclick="addNap(30)">+30分</button>
+<button class="btn-sleep" onclick="addNap(60)">+1小時</button>
+<button class="btn-reset" onclick="resetNap()">小睡歸零</button>
+</div>
+<div style="font-size:11px; color:var(--muted); margin-top:6px;">今日小睡：<strong id="nap-total" style="color:var(--purple);">未有</strong></div>
 <div class="advice-box" id="sleep-advice" style="border-left-color:var(--purple);">
 🌙 睡滿 7–8 小時能穩定瘦素與皮質醇，避免隔天產生高油高糖食慾，也能減少代謝壓力引發痛風。
 </div>
@@ -1000,7 +1007,7 @@ border-color: var(--border) !important;
 </div>
 </div>
 </div>
-<div style="text-align:center; font-size:11px; color:var(--muted); margin-top:12px;">網頁版本 v2026-12-15.1</div>
+<div style="text-align:center; font-size:11px; color:var(--muted); margin-top:12px;">網頁版本 v2026-12-16.1</div>
 </div>
 </div>
 <!-- 安裝與同步說明彈窗 -->
@@ -1230,6 +1237,7 @@ return {
 water: parsed.water || 0,
 steps: parsed.steps || 0,
 sleepHours: parsed.sleepHours || 0,
+napHours: Number(parsed.napHours) || 0,
 sleepQuality: parsed.sleepQuality || "",
 joint: parsed.joint || "",
 bowel: parsed.bowel || "",
@@ -1238,7 +1246,7 @@ weights: Array.isArray(parsed.weights) ? parsed.weights.filter(function (x) { re
 foods: parsed.foods || []
 };
 }
-return { water: 0, steps: 0, sleepHours: 0, sleepQuality: "", joint: "", bowel: "", weight: null, weights: [], foods: [] };
+return { water: 0, steps: 0, sleepHours: 0, napHours: 0, sleepQuality: "", joint: "", bowel: "", weight: null, weights: [], foods: [] };
 }
 function setBowel(v) {
 const data = getDayData(currentDate);
@@ -1576,8 +1584,21 @@ const h = Number(hours) || 0;
 const totalMin = Math.round(h * 60);
 const hh = Math.floor(totalMin / 60);
 const mm = totalMin % 60;
+if (hh === 0) return mm + " 分";
 if (mm === 0) return hh + " 小時";
 return hh + " 小時 " + mm + " 分";
+}
+function addNap(minutes) {
+const data = getDayData(currentDate);
+data.napHours = Math.round(((Number(data.napHours) || 0) + Number(minutes) / 60) * 100) / 100;
+saveDayData(currentDate, data);
+renderAll();
+}
+function resetNap() {
+const data = getDayData(currentDate);
+data.napHours = 0;
+saveDayData(currentDate, data);
+renderAll();
 }
 function setSleep(hrs, quality) {
 const data = getDayData(currentDate);
@@ -2395,6 +2416,7 @@ const partialDays = rows.filter(function (r) { return r.cal > 0 && r.cal < 800; 
 const avgCal = foodDays.length ? Math.round(foodDays.reduce(function (s, r) { return s + r.cal; }, 0) / foodDays.length) : 0;
 let proSum = 0, proDays = 0, stepSum = 0, stepDays = 0, sleepSum = 0, sleepDays = 0, waterOk = 0, waterDays = 0;
 let jointOk = 0, jointWarn = 0, jointFlare = 0;
+let napSum = 0, napDays = 0;
 let bowelOk = 0, bowelHard = 0, bowelLoose = 0, bowelNone = 0;
 const waterTarget = calcTargets(getProfile()).waterTarget;
 rows.forEach(function (r) {
@@ -2408,6 +2430,7 @@ proDays++;
 }
 if (Number(d.steps) > 0) { stepSum += Number(d.steps); stepDays++; }
 if (Number(d.sleepHours) > 0) { sleepSum += Number(d.sleepHours); sleepDays++; }
+if (Number(d.napHours) > 0) { napSum += Number(d.napHours); napDays++; }
 if (Number(d.water) > 0) { waterDays++; if (Number(d.water) >= waterTarget * 0.9) waterOk++; }
 if (d.joint === "ok") jointOk++;
 else if (d.joint === "warning") jointWarn++;
@@ -2429,7 +2452,7 @@ return [
 "🔥 平均熱量：" + (avgCal ? avgCal.toLocaleString() + " kcal／日（" + foodDays.length + " 日完整記錄" + (partialDays.length ? "，另 " + partialDays.length + " 日偏低未計" : "") + "）" : "未有紀錄"),
 "🥩 平均蛋白質：" + (proDays ? Math.round(proSum / proDays) + " g／日" : "未有紀錄"),
 "👟 平均步數：" + (stepDays ? Math.round(stepSum / stepDays).toLocaleString() + " 步／日" : "未有紀錄"),
-"😴 平均睡眠：" + (sleepDays ? formatDuration(sleepSum / sleepDays) : "未有紀錄"),
+"😴 平均睡眠：" + (sleepDays ? formatDuration(sleepSum / sleepDays) : "未有紀錄") + (napDays ? "（另有小睡平均 " + formatDuration(napSum / napDays) + "／" + napDays + " 日）" : ""),
 "💧 飲水達標：" + waterOk + "／" + (waterDays || 0) + " 日（目標 " + waterTarget + " mL）",
 "⚖️ 體重變化：" + wLine,
 "🦴 關節狀態：正常 " + jointOk + " 日（有記錄但未標記當正常）· 微酸 " + jointWarn + " 日 · 發作 " + jointFlare + " 日",
@@ -2672,7 +2695,9 @@ summaryLine("💧", "飲水", water, t.waterTarget, " mL", function (v) { return
 summaryLine("👟", "步數", steps, p.stepsGoal, " 步", function (v) { return Math.round(v).toLocaleString(); }),
 summaryLine("😴", "睡眠", sleepH, p.sleepGoal, "", function (v) { return formatDuration(v); }),
 summaryLine("🔥", "熱量", cal, calTarget, " kcal", calFmt)
-].join("");
+].join("") + ((Number(data.napHours) || 0) > 0
+? `<div style="display:flex; justify-content:space-between; gap:10px;"><span>😴 小睡</span><span style="color:var(--purple); font-weight:700;">${formatDuration(data.napHours)}</span></div>`
+: "");
 const proEl = document.getElementById("protein-target");
 if (proEl) proEl.textContent = proTarget;
 const hour = new Date().getHours();
@@ -2792,6 +2817,8 @@ const sleepHrs = data.sleepHours || 0;
 document.getElementById("sleep-hours").textContent = formatDuration(sleepHrs);
 document.getElementById("sleep-target").textContent = formatDuration(p.sleepGoal);
 document.getElementById("sleep-quality-label").textContent = data.sleepQuality || "未記錄";
+const napTotalEl = document.getElementById("nap-total");
+if (napTotalEl) napTotalEl.textContent = (Number(data.napHours) || 0) > 0 ? formatDuration(data.napHours) : "未有";
 const sleepPct = Math.min(100, Math.round((sleepHrs / p.sleepGoal) * 100));
 document.getElementById("sleep-bar").style.width = sleepPct + "%";
 const sleepBadge = document.getElementById("sleep-badge");
