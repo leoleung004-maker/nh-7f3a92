@@ -915,7 +915,7 @@ border-color: var(--border) !important;
 <button class="close-btn" onclick="closeModal('roster-modal')">✕</button>
 </div>
 <div class="manual-sync-hint">格式：<code>2:H, 3:H, 5:G, 7:X</code>（日期:代號），亦可以用 <code>2026-12-02:H</code>。<br />代號：<strong>H／H.／H1／TH</strong> = 夜 19–07 · <strong>F</strong> = 夜 23–07 · <strong>G／MG／G.／TG</strong> = 長 07–19 · <strong>G1</strong> = 08–20 · <strong>J</strong> = 11–23 · <strong>E</strong> = 中 15–23 · <strong>D</strong> = 早 07–15 · <strong>X</strong> = 休息 · <strong>/</strong> = 落班</div>
-<textarea id="roster-text" spellcheck="false" placeholder="2:F,3:F,5:H,7:F,9:H1,10:H1,12:H,13:H&#10;19:TG,20:G,21:D,22:G,23:G,25:G,26:G,27:D,28:G1,29:D,30:J,31:X" style="width:100%; min-height:110px; margin-top:8px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; font-size:12px; font-family:ui-monospace, Menlo, monospace; background:var(--pill); color:var(--text); resize:vertical;"></textarea>
+<textarea id="roster-text" spellcheck="false" placeholder="2:F,3:F,5:H,7:F,9:H1,10:H1,12:H,13:H&#10;19:TG,20:G,21:D,22:G,23:G,25:G,26:G,27:D,28:G1,29:D,30:G,31:X" style="width:100%; min-height:110px; margin-top:8px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; font-size:12px; font-family:ui-monospace, Menlo, monospace; background:var(--pill); color:var(--text); resize:vertical;"></textarea>
 <div class="row-2" style="margin-top:8px;">
 <button class="btn-secondary" onclick="clearRoster()">清除本月更表</button>
 <button class="btn-primary" style="margin-top:0;" onclick="saveRoster()">套用更表</button>
@@ -1039,7 +1039,7 @@ border-color: var(--border) !important;
 </div>
 </div>
 </div>
-<div style="text-align:center; font-size:11px; color:var(--muted); margin-top:12px;">網頁版本 v2026-12-20.1</div>
+<div style="text-align:center; font-size:11px; color:var(--muted); margin-top:12px;">網頁版本 v2026-12-22.1</div>
 </div>
 </div>
 <!-- 安裝與同步說明彈窗 -->
@@ -1319,21 +1319,21 @@ return r ? normShift(r) : "";
 }
 function pad2(n) { return String(n).padStart(2, "0"); }
 const SHIFT_DEFS = {
-H: { label: "夜班", time: "19:00–07:00", water: 400, night: true, group: "night" },
-F: { label: "夜班", time: "23:00–07:00", water: 400, night: true, group: "night" },
-G: { label: "長班", time: "07:00–19:00", water: 400, long: true, group: "long" },
-G1: { label: "長班", time: "08:00–20:00", water: 400, long: true, group: "long" },
-J: { label: "長班", time: "11:00–23:00", water: 400, long: true, group: "long" },
-E: { label: "中班", time: "15:00–23:00", water: 200, group: "evening" },
-D: { label: "早班", time: "07:00–15:00", water: 0, group: "early" },
-X: { label: "休息", time: "", water: 0, group: "off" },
-"/": { label: "落班日", time: "通宵後休息", water: 0, postNight: true, group: "post" }
+H: { label: "夜班", time: "19:00–07:00", water: 400, night: true, group: "night", bed: "09:00", lastMeal: "17:30", caffeine: "03:00" },
+F: { label: "夜班", time: "23:00–07:00", water: 400, night: true, group: "night", bed: "09:00", lastMeal: "21:30", caffeine: "05:00" },
+G: { label: "長班", time: "07:00–19:00", water: 400, long: true, group: "long", bed: "22:30", lastMeal: "19:30", caffeine: "15:00" },
+G1: { label: "長班", time: "08:00–20:00", water: 400, long: true, group: "long", bed: "23:00", lastMeal: "20:30", caffeine: "16:00" },
+J: { label: "長班", time: "11:00–23:00", water: 400, long: true, group: "long", bed: "00:30", lastMeal: "22:00", caffeine: "17:30" },
+E: { label: "中班", time: "15:00–23:00", water: 200, group: "evening", bed: "00:30", lastMeal: "14:00", caffeine: "17:00" },
+D: { label: "早班", time: "07:00–15:00", water: 0, group: "early", bed: "21:30", lastMeal: "18:30", caffeine: "14:00" },
+X: { label: "休息", time: "", water: 0, group: "off", bed: "22:30", lastMeal: "20:30", caffeine: "16:00" },
+"/": { label: "落班日", time: "通宵後休息", water: 0, postNight: true, group: "post", bed: "09:00", lastMeal: "07:30", caffeine: "03:00" }
 };
 function shiftInfo(code) {
 const s = normShift(code);
 if (!s || !SHIFT_DEFS[s]) return null;
 const def = SHIFT_DEFS[s];
-return { code: s, label: def.label, time: def.time, water: def.water, night: !!def.night, long: !!def.long, group: def.group, postNight: !!def.postNight };
+return { code: s, label: def.label, time: def.time, water: def.water, night: !!def.night, long: !!def.long, group: def.group, postNight: !!def.postNight, bed: def.bed || "", lastMeal: def.lastMeal || "", caffeine: def.caffeine || "" };
 }
 function parseRosterText(text) {
 const now = new Date();
@@ -1374,13 +1374,17 @@ if (st) st.textContent = "⚠️ 認唔到任何有效嘅「日期:代號」，�
 return;
 }
 const roster = getRoster();
+const nowD = new Date();
+const monthPrefix = nowD.getFullYear() + "-" + pad2(nowD.getMonth() + 1) + "-";
+Object.keys(roster).forEach(function (k) { if (k.indexOf(monthPrefix) === 0) delete roster[k]; });
 known.forEach(function (k) { roster[k] = normShift(res.map[k]); });
 saveRosterMap(roster);
 const st = document.getElementById("roster-status");
 if (st) st.textContent = "✅ 已套用 " + known.length + " 日更表" + (res.bad.length ? "（" + res.bad.length + " 項睇唔明，已略過）" : "");
 closeModal("roster-modal");
 renderAll();
-alert("✅ 已套用 " + known.length + " 日更表");
+const todayShift = shiftInfo(shiftForDate(currentDate));
+alert("✅ 已套用 " + known.length + " 日更表" + (todayShift ? "\n\n今日：" + todayShift.label + " " + todayShift.time : "\n\n今日：未設定"));
 }
 function clearRoster() {
 const now = new Date();
@@ -2896,13 +2900,15 @@ summaryLine("💧", "飲水", water, waterTargetEff, " mL", function (v) { retur
 summaryLine("👟", "步數", steps, p.stepsGoal, " 步", function (v) { return Math.round(v).toLocaleString(); }),
 summaryLine("😴", "睡眠", sleepH, p.sleepGoal, "", function (v) { return formatDuration(v); }),
 summaryLine("🔥", "熱量", cal, calTarget, " kcal", calFmt)
-].join("") + ((Number(data.napHours) || 0) > 0
+].join("") + ((sInfo && (sInfo.lastMeal || sInfo.bed))
+? `<div style="display:flex; justify-content:space-between; gap:10px;"><span>⏰ 建議時段</span><span style="color:var(--muted); font-weight:700;">最後一餐 ${sInfo.lastMeal || "—"} · 上床 ${sInfo.bed || "—"} · 咖啡因停 ${sInfo.caffeine || "—"}</span></div>`
+: "") + ((Number(data.napHours) || 0) > 0
 ? `<div style="display:flex; justify-content:space-between; gap:10px;"><span>😴 小睡</span><span style="color:var(--purple); font-weight:700;">${formatDuration(data.napHours)}</span></div>`
 : "");
 const proEl = document.getElementById("protein-target");
 if (proEl) proEl.textContent = proTarget;
 const hour = new Date().getHours();
-const tips = [];
+let tips = [];
 const highGout = (data.foods || []).filter(function (f) { return f.gout === "high"; }).length;
 if (sInfo && sInfo.group === "night") {
 tips.unshift("🌙 今日夜班（19:00–07:00）：落班前食一餐正餐，凌晨 2–4 點避免高普林／高糖食物；咖啡因喺落班前 6 小時停。飲水目標已加 400 mL。");
@@ -2952,19 +2958,26 @@ tips.push("🍽 今日缺口 " + Math.round(dayGap).toLocaleString() + " kcal，
 if (hour >= 20 && cal > 0 && cal < calTarget * 0.6) {
 tips.push("🍽 今日食得偏少（" + cal.toLocaleString() + " kcal，目標 " + calTarget.toLocaleString() + "）。長期過低會拖慢代謝、之後容易暴食，可以補一份蛋白質＋少量碳水。");
 }
+let mealTips = [];
 let lastMeal = "";
 (data.foods || []).forEach(function (f) { if (f.time && f.time > lastMeal) lastMeal = f.time; });
 if (lastMeal) {
-const bed = String(p.bedtime || "22:30");
 const toMin = function (s) { const a = String(s).split(":").map(Number); return (a[0] || 0) * 60 + (a[1] || 0); };
-const gapMin = toMin(bed) - toMin(lastMeal);
-if (gapMin >= 0 && gapMin < 180) {
-tips.push("🌙 最後一餐 " + lastMeal + "，距離你預計瞓覺 " + bed + " 只有 " + gapMin + " 分鐘。睡前唔好再食嘢，躺下時可以墊高枕頭幫助消化。");
+const bed = String((sInfo && sInfo.bed) || p.bedtime || "22:30");
+let gapMin = toMin(bed) - toMin(lastMeal);
+if (gapMin < 0) gapMin += 1440;
+if (gapMin < 180) {
+mealTips.push("🌙 最後一餐 " + lastMeal + "，距離上床（" + bed + "）只有 " + gapMin + " 分鐘。睡前唔好再食嘢，躺下時可以墊高枕頭幫助消化。");
+}
+if (sInfo && sInfo.lastMeal && toMin(lastMeal) > toMin(sInfo.lastMeal)) {
+const late = toMin(lastMeal) - toMin(sInfo.lastMeal);
+mealTips.push("⏰ 「" + sInfo.label + "」建議最後一餐喺 " + sInfo.lastMeal + " 之前，你今次係 " + lastMeal + "（遲咗 " + late + " 分鐘）。下一餐／宵夜盡量清淡，避免高普林同高糖。");
 }
 }
+if (mealTips.length) tips = mealTips.concat(tips);
 const adviceEl = document.getElementById("summary-advice");
 if (adviceEl) {
-adviceEl.innerHTML = tips.length ? tips.slice(0, 4).map(function (x) { return "<div>" + x + "</div>"; }).join("") : "✅ 各項進度都唔錯，保持落去！";
+adviceEl.innerHTML = tips.length ? tips.slice(0, 5).map(function (x) { return "<div>" + x + "</div>"; }).join("") : "✅ 各項進度都唔錯，保持落去！";
 adviceEl.style.borderLeftColor = tips.length ? "var(--amber)" : "var(--green)";
 }
 const badge = document.getElementById("summary-badge");
