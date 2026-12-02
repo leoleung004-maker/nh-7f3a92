@@ -606,6 +606,7 @@ border-color: var(--border) !important;
 <button class="btn-secondary shift-chip" id="shift-X" onclick="setShift('X')">X 休</button>
 <button class="btn-secondary shift-chip" id="shift-P" onclick="setShift('/')">/ 落班</button>
 </div>
+<div id="shift-status" class="manual-sync-hint" style="margin-bottom:8px;"></div>
 <div id="summary-lines" style="font-size:13px; line-height:1.95;"></div>
 <div id="summary-advice" class="advice-box" style="margin-top:10px;"></div>
 </div>
@@ -1038,7 +1039,7 @@ border-color: var(--border) !important;
 </div>
 </div>
 </div>
-<div style="text-align:center; font-size:11px; color:var(--muted); margin-top:12px;">網頁版本 v2026-12-19.1</div>
+<div style="text-align:center; font-size:11px; color:var(--muted); margin-top:12px;">網頁版本 v2026-12-20.1</div>
 </div>
 </div>
 <!-- 安裝與同步說明彈窗 -->
@@ -1395,7 +1396,16 @@ renderAll();
 }
 function setShift(v) {
 const data = getDayData(currentDate);
-data.shift = (normShift(data.shift) === v) ? "" : v;
+const cur = normShift(data.shift);
+const roster = normShift(getRoster()[currentDate] || "");
+if (cur === v || roster === v) data.shift = "";
+else data.shift = v;
+saveDayData(currentDate, data);
+renderAll();
+}
+function resetShift() {
+const data = getDayData(currentDate);
+data.shift = "";
 saveDayData(currentDate, data);
 renderAll();
 }
@@ -2853,6 +2863,23 @@ const calTarget = t.calTarget + stepKcal;
 const proTarget = t.proteinTarget;
 const sInfo = shiftInfo(shiftForDate(currentDate));
 const waterTargetEff = t.waterTarget + (sInfo ? sInfo.water : 0);
+const rosterCode = normShift(getRoster()[currentDate] || "");
+const manualCode = normShift(data.shift);
+const shiftStatusEl = document.getElementById("shift-status");
+if (shiftStatusEl) {
+const curInfo = shiftInfo(shiftForDate(currentDate));
+const rosterInfo = rosterCode ? shiftInfo(rosterCode) : null;
+if (manualCode && rosterCode && manualCode !== rosterCode) {
+shiftStatusEl.innerHTML = "✎ 今日已手動改為 <strong>" + (curInfo ? curInfo.label + (curInfo.time ? " " + curInfo.time : "") : manualCode) + "</strong>；更表原本係 " + (rosterInfo ? rosterInfo.label : rosterCode) +
+' <button class="mini-sync-btn" style="margin-left:6px;" onclick="resetShift()">回復跟更表</button>';
+} else if (rosterCode) {
+shiftStatusEl.innerHTML = "🗓 跟更表：<strong>" + (rosterInfo ? rosterInfo.label + (rosterInfo.time ? " " + rosterInfo.time : "") : rosterCode) + "</strong>";
+} else if (manualCode) {
+shiftStatusEl.innerHTML = "✎ 手動設定：<strong>" + (curInfo ? curInfo.label + (curInfo.time ? " " + curInfo.time : "") : manualCode) + "</strong>";
+} else {
+shiftStatusEl.textContent = "未設定班別（撳上面揀；亦可以撳「🗓 更表」一次過輸入）";
+}
+}
 const shiftKeys = ["H", "F", "G", "G1", "J", "E", "D", "X", "/"];
 shiftKeys.forEach(function (k) {
 const btn = document.getElementById("shift-" + (k === "/" ? "P" : k));
