@@ -1039,7 +1039,7 @@ border-color: var(--border) !important;
 </div>
 </div>
 </div>
-<div style="text-align:center; font-size:11px; color:var(--muted); margin-top:12px;">網頁版本 v2026-12-24.1</div>
+<div style="text-align:center; font-size:11px; color:var(--muted); margin-top:12px;">網頁版本 v2026-12-25.1</div>
 </div>
 </div>
 <!-- 安裝與同步說明彈窗 -->
@@ -1319,15 +1319,15 @@ return r ? normShift(r) : "";
 }
 function pad2(n) { return String(n).padStart(2, "0"); }
 const SHIFT_DEFS = {
-H: { label: "夜班", time: "19:00–07:00", water: 400, night: true, group: "night", bed: "09:00", lastMeal: "17:30", end: "07:00" },
-F: { label: "夜班", time: "23:00–07:00", water: 400, night: true, group: "night", bed: "09:00", lastMeal: "21:30", end: "07:00" },
-G: { label: "長班", time: "07:00–19:00", water: 400, long: true, group: "long", bed: "22:30", lastMeal: "19:30", end: "19:00" },
-G1: { label: "長班", time: "08:00–20:00", water: 400, long: true, group: "long", bed: "23:00", lastMeal: "20:30", end: "20:00" },
-J: { label: "長班", time: "11:00–23:00", water: 400, long: true, group: "long", bed: "00:30", lastMeal: "22:00", end: "23:00" },
-E: { label: "中班", time: "15:00–23:00", water: 200, group: "evening", bed: "00:30", lastMeal: "14:00", end: "23:00" },
-D: { label: "早班", time: "07:00–15:00", water: 0, group: "early", bed: "21:30", lastMeal: "18:30", end: "15:00" },
-X: { label: "休息", time: "", water: 0, group: "off", bed: "22:30", lastMeal: "20:30", end: "" },
-"/": { label: "落班日", time: "通宵後休息", water: 0, postNight: true, group: "post", bed: "09:00", lastMeal: "07:30", end: "" }
+H: { label: "夜班", time: "19:00–07:00", water: 400, night: true, group: "night", bed: "09:00", preShift: "18:00", lastMeal: "07:30", end: "07:00" },
+F: { label: "夜班", time: "23:00–07:00", water: 400, night: true, group: "night", bed: "09:00", preShift: "22:00", lastMeal: "07:30", end: "07:00" },
+G: { label: "長班", time: "07:00–19:00", water: 400, long: true, group: "long", bed: "22:30", preShift: "06:15", lastMeal: "19:30", end: "19:00" },
+G1: { label: "長班", time: "08:00–20:00", water: 400, long: true, group: "long", bed: "23:00", preShift: "07:15", lastMeal: "20:30", end: "20:00" },
+J: { label: "長班", time: "11:00–23:00", water: 400, long: true, group: "long", bed: "00:30", preShift: "10:15", lastMeal: "22:30", end: "23:00" },
+E: { label: "中班", time: "15:00–23:00", water: 200, group: "evening", bed: "00:30", preShift: "14:00", lastMeal: "22:30", end: "23:00" },
+D: { label: "早班", time: "07:00–15:00", water: 0, group: "early", bed: "21:30", preShift: "06:15", lastMeal: "19:30", end: "15:00" },
+X: { label: "休息", time: "", water: 0, group: "off", bed: "22:30", preShift: "", lastMeal: "20:30", end: "" },
+"/": { label: "落班日", time: "通宵後休息", water: 0, postNight: true, group: "post", bed: "09:00", preShift: "", lastMeal: "07:30", end: "" }
 };
 function minusMinutes(hhmm, mins) {
 const a = String(hhmm || "").split(":").map(Number);
@@ -1340,7 +1340,7 @@ const s = normShift(code);
 if (!s || !SHIFT_DEFS[s]) return null;
 const def = SHIFT_DEFS[s];
 const caffeine = def.end ? minusMinutes(def.end, 360) : minusMinutes(def.bed || "22:30", 360);
-return { code: s, label: def.label, time: def.time, water: def.water, night: !!def.night, long: !!def.long, group: def.group, postNight: !!def.postNight, bed: def.bed || "", lastMeal: def.lastMeal || "", end: def.end || "", caffeine: caffeine };
+return { code: s, label: def.label, time: def.time, water: def.water, night: !!def.night, long: !!def.long, group: def.group, postNight: !!def.postNight, bed: def.bed || "", preShift: def.preShift || "", lastMeal: def.lastMeal || "", end: def.end || "", caffeine: caffeine };
 }
 function parseRosterText(text) {
 const now = new Date();
@@ -2874,6 +2874,7 @@ const calTarget = t.calTarget + stepKcal;
 const proTarget = t.proteinTarget;
 const sInfo = shiftInfo(shiftForDate(currentDate));
 const waterTargetEff = t.waterTarget + (sInfo ? sInfo.water : 0);
+const nightLike = !!(sInfo && (sInfo.night || sInfo.postNight));
 const rosterCode = normShift(getRoster()[currentDate] || "");
 const manualCode = normShift(data.shift);
 const shiftStatusEl = document.getElementById("shift-status");
@@ -2908,7 +2909,7 @@ summaryLine("👟", "步數", steps, p.stepsGoal, " 步", function (v) { return 
 summaryLine("😴", "睡眠", sleepH, p.sleepGoal, "", function (v) { return formatDuration(v); }),
 summaryLine("🔥", "熱量", cal, calTarget, " kcal", calFmt)
 ].join("") + ((sInfo && (sInfo.lastMeal || sInfo.bed))
-? `<div style="display:flex; justify-content:space-between; gap:10px;"><span>⏰ 建議時段</span><span style="color:var(--muted); font-weight:700;">最後一餐 ${sInfo.lastMeal || "—"} · 上床 ${sInfo.bed || "—"} · 咖啡因停 ${sInfo.caffeine || "—"}${sInfo.end ? "（下班前 6 小時）" : ""}</span></div>`
+? `<div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;"><span>⏰ 建議時段</span><span style="color:var(--muted); font-weight:700; text-align:right;">${sInfo.preShift ? "上班前 " + sInfo.preShift + " · " : ""}睡前最後 ${sInfo.lastMeal || "—"} · 上床 ${sInfo.bed || "—"}<br />咖啡因停 ${sInfo.caffeine || "—"}${sInfo.end ? "（下班前 6 小時）" : ""}</span></div>`
 : "") + ((Number(data.napHours) || 0) > 0
 ? `<div style="display:flex; justify-content:space-between; gap:10px;"><span>😴 小睡</span><span style="color:var(--purple); font-weight:700;">${formatDuration(data.napHours)}</span></div>`
 : "");
@@ -2918,7 +2919,7 @@ const hour = new Date().getHours();
 let tips = [];
 const highGout = (data.foods || []).filter(function (f) { return f.gout === "high"; }).length;
 if (sInfo && sInfo.group === "night") {
-tips.unshift("🌙 今日夜班（" + sInfo.time + "）：落班前食一餐正餐，凌晨 2–4 點避免高普林／高糖食物；咖啡因最遲喺落班前 6 小時（即 " + sInfo.caffeine + "）停。飲水目標已加 400 mL。");
+tips.unshift("🌙 今日夜班（" + sInfo.time + "）：上班前（約 " + sInfo.preShift + "）食一餐正餐，凌晨 2–4 點避免高普林／高糖食物；落班後（07:30 前）只食少量清淡嘢就補眠。咖啡因最遲喺落班前 6 小時（即 " + sInfo.caffeine + "）停。飲水目標已加 400 mL。");
 } else if (sInfo && sInfo.group === "long") {
 tips.unshift("☀️ 今日長班 12 小時：每 2 小時飲 200–300 mL，飲水目標已加 400 mL，避免一次過大量飲水。");
 } else if (sInfo && sInfo.group === "evening") {
@@ -2974,9 +2975,9 @@ const bed = String((sInfo && sInfo.bed) || p.bedtime || "22:30");
 let gapMin = toMin(bed) - toMin(lastMeal);
 if (gapMin < 0) gapMin += 1440;
 if (gapMin < 180) {
-mealTips.push("🌙 最後一餐 " + lastMeal + "，距離上床（" + bed + "）只有 " + gapMin + " 分鐘。睡前唔好再食嘢，躺下時可以墊高枕頭幫助消化。");
+mealTips.push("🌙 最後一餐 " + lastMeal + "，距離上床（" + bed + "）只有 " + gapMin + " 分鐘。睡前唔好再食嘢" + (nightLike ? "，落班後先食少量清淡嘢再補眠" : "") + "。");
 }
-if (sInfo && sInfo.lastMeal && toMin(lastMeal) > toMin(sInfo.lastMeal)) {
+if (!nightLike && sInfo && sInfo.lastMeal && toMin(lastMeal) > toMin(sInfo.lastMeal)) {
 const late = toMin(lastMeal) - toMin(sInfo.lastMeal);
 mealTips.push("⏰ 「" + sInfo.label + "」建議最後一餐喺 " + sInfo.lastMeal + " 之前，你今次係 " + lastMeal + "（遲咗 " + late + " 分鐘）。下一餐／宵夜盡量清淡，避免高普林同高糖。");
 }
