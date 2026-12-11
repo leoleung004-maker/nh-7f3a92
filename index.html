@@ -1273,13 +1273,13 @@ napHours: Number(parsed.napHours) || 0,
 sleepQuality: parsed.sleepQuality || "",
 joint: parsed.joint || "",
 shift: parsed.shift || "",
-bowel: parsed.bowel || "",
+bowel: parsed.bowel || "none",
 weight: (typeof parsed.weight === "number" && !isNaN(parsed.weight) && parsed.weight > 0) ? parsed.weight : null,
 weights: Array.isArray(parsed.weights) ? parsed.weights.filter(function (x) { return x && typeof x.v === "number"; }) : [],
 foods: parsed.foods || []
 };
 }
-return { water: 0, steps: 0, sleepHours: 0, napHours: 0, sleepQuality: "", joint: "", shift: "", bowel: "", weight: null, weights: [], foods: [] };
+return { water: 0, steps: 0, sleepHours: 0, napHours: 0, sleepQuality: "", joint: "", shift: "", bowel: "none", weight: null, weights: [], foods: [] };
 }
 function normShift(code) {
 const c = String(code || "").trim().toUpperCase().replace(/\s+/g, "");
@@ -1422,7 +1422,7 @@ renderAll();
 }
 function setBowel(v) {
 const data = getDayData(currentDate);
-data.bowel = (data.bowel === v) ? "" : v;
+data.bowel = (data.bowel === v) ? "none" : v;
 saveDayData(currentDate, data);
 renderAll();
 }
@@ -2623,6 +2623,7 @@ if (d.bowel === "ok") bowelOk++;
 else if (d.bowel === "hard") bowelHard++;
 else if (d.bowel === "loose") bowelLoose++;
 else if (d.bowel === "none") bowelNone++;
+else if (foods.length || Number(d.water) > 0 || Number(d.steps) > 0 || Number(d.sleepHours) > 0 || Number(d.weight) > 0) bowelNone++;
 });
 const weights = rows.filter(function (r) { return r.weight !== null; });
 let wLine = "紀錄不足";
@@ -2943,8 +2944,8 @@ tips.push("💧 飲水仲差 " + Math.max(0, t.waterTarget - water).toLocaleStri
 if (steps < p.stepsGoal * 0.5 && hour >= 17) {
 tips.push("👟 步數仲差 " + Math.max(0, p.stepsGoal - steps).toLocaleString() + " 步，飯後散步 15–20 分鐘已經追到一半。");
 }
-let bowelAlert = data.bowel === "hard" || data.bowel === "none";
-if (!bowelAlert) {
+let todayBowelBad = data.bowel === "hard" || data.bowel === "none";
+let yesterdayBowelBad = false;
 try {
 const bp = String(currentDate).split("-").map(Number);
 const bd = new Date(Date.UTC(bp[0], bp[1] - 1, bp[2]));
@@ -2952,12 +2953,12 @@ bd.setUTCDate(bd.getUTCDate() - 1);
 const raw = localStorage.getItem("nutri_day_v4_" + bd.toISOString().split("T")[0]);
 if (raw) {
 const yd = JSON.parse(raw);
-if (yd.bowel === "hard" || yd.bowel === "none") bowelAlert = true;
+yesterdayBowelBad = yd.bowel === "hard" || yd.bowel === "none" || !yd.bowel;
 }
 } catch (e) {}
-}
+let bowelAlert = todayBowelBad && yesterdayBowelBad;
 if (bowelAlert) {
-tips.push("🚽 近一兩日排便偏硬或未排便，可以多飲 300–500 mL 水，並補充膳食纖維（番薯、綠葉菜、燕麥）。");
+tips.push("🚽 連續兩日排便偏硬或未排便，可以多飲 300–500 mL 水，並補充膳食纖維（番薯、綠葉菜、燕麥）。");
 }
 const dayGap = calTarget - cal;
 if (cal > 0 && dayGap > 600) {
